@@ -4,6 +4,7 @@ Question -> embed -> Atlas Vector Search retrieval -> LLM writes Pandas code
 -> code is sandbox-validated and executed -> result is phrased back in
 natural language -> the whole interaction is saved to chat_history.
 """
+import asyncio
 import logging
 from datetime import datetime, timezone
 
@@ -12,7 +13,7 @@ from fastapi import APIRouter, HTTPException, status
 from app.config import get_settings
 from app.database import get_database
 from app.models.schemas import ChatRequest, ChatResponse
-from app.services import code_executor, embedding_service, llm_service, session_store, vector_store
+from app.services import code_executor, embedding_service, llm_service, schema_context, session_store, vector_store
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -36,12 +37,18 @@ async def chat_with_data(session_id: str, chat_request: ChatRequest) -> ChatResp
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
 
     try:
-        query_embedding = await embedding_service.embed_query(question)
-        context_chunks = await vector_store.retrieve_relevant_context(db, session_id, query_embedding)
-        context = "\n".join(context_chunks) if context_chunks else "No indexed schema context is available yet."
+        try:
+            query_embedding = await embedding_service.embed_query(question)
+            context_chunks = await vector_store.retrieve_relevant_context(db, session_id, query_embedding)
+        except Exception as exc:
+            logger.warning("Retrieval failed for session %s: %s", session_id, exc)
+            context_chunks = []
+        # Without retrieval, describe every column so the model still knows the schema.
+        overview, *columns = [chunk["text"] for chunk in schema_context.build_schema_chunks(df)]
+        context = "\n".join([overview, *(chunk for chunk in context_chunks or columns if chunk != overview)])
 
         generated_code = await llm_service.generate_pandas_code(question, context)
-        execution = code_executor.execute_pandas_code(generated_code, df)
+        execution = await asyncio.to_thread(code_executor.execute_pandas_code, generated_code, df)
         answer_text = await llm_service.phrase_answer(question, execution["result"])
     except code_executor.CodeSafetyError as exc:
         raise HTTPException(
@@ -53,6 +60,8 @@ async def chat_with_data(session_id: str, chat_request: ChatRequest) -> ChatResp
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=f"Generated code failed to run: {exc}",
         ) from exc
+    except llm_service.LLMUnavailableError as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     except Exception as exc:
         logger.exception("Chat pipeline failed for session %s", session_id)
         raise HTTPException(

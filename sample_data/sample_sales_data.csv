@@ -1,0 +1,11 @@
+order_id,region,product,revenue,units_sold,order_date,customer_rating
+1,North,Widget A,"1,200.50",12,2024-01-05,4.5
+2,South,Widget B,850.00,8,2024-01-06,3.8
+3,North,Widget A,,15,2024-01-07,4.2
+4,East,Widget C,2300.75,25,2024-01-08,
+5,West,Widget B,910.20,9,,4.0
+6,South,Widget A,1500.00,,2024-01-10,4.7
+7,North,Widget C,,18,2024-01-11,3.5
+8,East,Widget A,1750.00,20,2024-01-12,4.1
+9,West,,690.00,7,2024-01-13,3.9
+10,North,Widget B,1980.40,22,2024-01-14,4.6

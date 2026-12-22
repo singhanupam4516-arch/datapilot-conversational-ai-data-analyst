@@ -45,7 +45,7 @@ export function ChatPage({ session }) {
     setIsSending(true);
     try {
       const response = await api.sendChatMessage(session.session_id, text);
-      setMessages((prev) => [...prev, response]);
+      setMessages((prev) => [...prev, { ...response, question: text }]);
     } catch (error) {
       setErrorMessage(error instanceof ApiError ? error.message : "The AI pipeline failed. Try rephrasing.");
     } finally {

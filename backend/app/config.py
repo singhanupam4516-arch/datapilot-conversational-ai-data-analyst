@@ -2,7 +2,7 @@
 
 Every setting has a safe default so the app can still import and boot (e.g.
 for local frontend development or automated tests) without a fully
-configured .env — real Atlas/Hugging Face calls will simply fail clearly
+configured .env — real Atlas/LLM calls will simply fail clearly
 at request time if left unconfigured, instead of crashing the whole server.
 """
 from functools import lru_cache
@@ -17,13 +17,18 @@ class Settings(BaseSettings):
     mongodb_uri: str = "mongodb://localhost:27017"
     mongodb_db_name: str = "conversational_data_analyst"
 
-    # Hugging Face Inference API
-    huggingfacehub_api_token: str = ""
-    embedding_model_name: str = "BAAI/bge-large-en-v1.5"
-    llm_model_name: str = "mistralai/Mistral-7B-Instruct-v0.3"
+    # Language model: any OpenAI-compatible endpoint. The default is Ollama on this machine.
+    llm_base_url: str = "http://localhost:11434/v1"
+    llm_api_key: str = ""
+    llm_models: str = "qwen2.5-coder:7b"  # comma-separated, tried in order
+    llm_timeout_seconds: int = 120
+
+    # Embeddings run in this process, so they need no key and have no quota.
+    embedding_model_name: str = "BAAI/bge-small-en-v1.5"
+    embedding_dimensions: int = 384
 
     # Collections / vector index
-    vector_index_name: str = "schema_vector_index"
+    vector_index_name: str = "schema_vector_index_384"
     vector_collection_name: str = "schema_vectors"
     uploads_collection_name: str = "uploads"
     chat_history_collection_name: str = "chat_history"
@@ -32,6 +37,10 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     max_upload_size_mb: int = 25
     environment: str = "development"
+
+    @property
+    def llm_model_list(self) -> list[str]:
+        return [model.strip() for model in self.llm_models.split(",") if model.strip()]
 
     @property
     def cors_origin_list(self) -> list[str]:

@@ -1,39 +1,43 @@
-"""Phase 3 — Hugging Face Embeddings, orchestrated through LangChain.
+"""Phase 3 — Embeddings, computed inside this process with FastEmbed.
 
-The same embedding model must be used for indexing (Phase 3) and for the
-user's question at query time (Phase 4), or they won't land close together
-in vector space.
+The open-source model (default BAAI/bge-small-en-v1.5, 384 dimensions) is
+downloaded once from the Hugging Face Hub, then runs on the CPU. Downloading
+is free, and no Inference API credits are used. Indexing and questions must
+use the same model, or their vectors cannot be compared.
 """
-import logging
+import asyncio
 
-from langchain_huggingface import HuggingFaceEndpointEmbeddings
+from fastembed import TextEmbedding
 
 from app.config import get_settings
 
-logger = logging.getLogger(__name__)
-
-_embedder: HuggingFaceEndpointEmbeddings | None = None
+_embedder: TextEmbedding | None = None
 
 
-def get_embedder() -> HuggingFaceEndpointEmbeddings:
-    """Lazily construct a single shared embeddings client for the process."""
+def get_embedder() -> TextEmbedding:
+    """Load the model on first use and keep it."""
     global _embedder
     if _embedder is None:
-        settings = get_settings()
-        _embedder = HuggingFaceEndpointEmbeddings(
-            model=settings.embedding_model_name,
-            huggingfacehub_api_token=settings.huggingfacehub_api_token,
-        )
+        model_name = get_settings().embedding_model_name
+        if not model_name:  # turned off to save memory; chat sends every column instead
+            raise RuntimeError("Embeddings are turned off (EMBEDDING_MODEL_NAME is empty)")
+        _embedder = TextEmbedding(model_name=model_name)
     return _embedder
 
 
+def _embed_documents(texts: list[str]) -> list[list[float]]:
+    return [vector.tolist() for vector in get_embedder().embed(texts)]
+
+
+def _embed_question(text: str) -> list[float]:
+    return next(iter(get_embedder().query_embed(text))).tolist()
+
+
 async def embed_texts(texts: list[str]) -> list[list[float]]:
-    """Embed a batch of schema chunks (Phase 3 indexing)."""
-    if not texts:
-        return []
-    return await get_embedder().aembed_documents(texts)
+    """Embed schema chunks (Phase 3). Runs in a thread because it is CPU work."""
+    return await asyncio.to_thread(_embed_documents, texts) if texts else []
 
 
 async def embed_query(text: str) -> list[float]:
-    """Embed a single user question (Phase 4 retrieval)."""
-    return await get_embedder().aembed_query(text)
+    """Embed one user question (Phase 4)."""
+    return await asyncio.to_thread(_embed_question, text)
