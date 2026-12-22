@@ -10,8 +10,9 @@ function hasAcceptedExtension(file) {
 
 /**
  * Drag-and-drop file picker built on native HTML5 drag events + a hidden
- * <input type="file"> — no react-dropzone. onDragOver must preventDefault or
- * the browser refuses the drop.
+ * <input type="file"> — no react-dropzone. The three events that matter are
+ * onDragOver (must preventDefault or the browser refuses to drop), onDrop,
+ * and onDragLeave (to clear the "dragging" highlight).
  */
 export function FileDropzone({ onFileAccepted, isUploading, errorMessage }) {
   const [isDragging, setIsDragging] = useState(false);
@@ -89,8 +90,8 @@ export function FileDropzone({ onFileAccepted, isUploading, errorMessage }) {
       <div className="upload-note">
         <FileSpreadsheetIcon size={14} style={{ flexShrink: 0, marginTop: "2px" }} />
         <p style={{ margin: 0 }}>
-          Your file is cleaned with Pandas/NumPy, profiled automatically, and its schema is embedded for
-          Atlas Vector Search — nothing leaves your own backend and MongoDB Atlas cluster.
+          Your file stays on this app's server. Column names, summary statistics, common values and computed
+          results are stored in MongoDB Atlas and sent to the language model that answers your questions.
         </p>
       </div>
     </div>
