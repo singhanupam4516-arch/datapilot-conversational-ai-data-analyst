@@ -33,7 +33,12 @@ from app.config import get_settings
 def main() -> None:
     settings = get_settings()
     client = MongoClient(settings.mongodb_uri)
-    collection = client[settings.mongodb_db_name][settings.vector_collection_name]
+    database = client[settings.mongodb_db_name]
+    # Atlas cannot index a collection that does not exist yet, which is the case
+    # before the first upload.
+    if settings.vector_collection_name not in database.list_collection_names():
+        database.create_collection(settings.vector_collection_name)
+    collection = database[settings.vector_collection_name]
 
     existing_names = {idx["name"] for idx in collection.list_search_indexes()}
     if settings.vector_index_name in existing_names:
