@@ -11,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app import database
 from app.config import get_settings
 from app.routers import chat, eda, sessions, upload
+from app.services import vector_store
 from app.utils.logger import configure_logging
 
 configure_logging()
@@ -23,6 +24,12 @@ async def lifespan(app: FastAPI):
     # take effect here — a `from ... import` binds its own local reference
     # at import time that a later patch on the source module can't reach.
     await database.connect_to_mongo()
+    try:
+        db = database.get_database()
+    except RuntimeError:
+        pass  # already logged; upload and the dashboard work without a database
+    else:
+        await vector_store.ensure_vector_index(db)
     yield
     await database.close_mongo_connection()
 

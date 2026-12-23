@@ -14,6 +14,39 @@ from app.config import get_settings
 logger = logging.getLogger(__name__)
 
 
+async def ensure_vector_index(db: AsyncIOMotorDatabase) -> None:
+    """Create the Atlas Vector Search index at startup if it is missing.
+
+    Atlas builds it in the background (about a minute). A failure is not fatal,
+    because chat then sends every column description instead.
+    """
+    settings = get_settings()
+    name, collection_name = settings.vector_index_name, settings.vector_collection_name
+    try:
+        # Atlas cannot index a collection that does not exist yet.
+        if collection_name not in await db.list_collection_names():
+            await db.create_collection(collection_name)
+        async for index in db[collection_name].aggregate([{"$listSearchIndexes": {}}]):
+            if index["name"] == name:
+                logger.info("Vector index '%s' exists (status: %s)", name, index.get("status"))
+                return
+        await db.command({
+            "createSearchIndexes": collection_name,
+            "indexes": [{
+                "name": name,
+                "type": "vectorSearch",
+                "definition": {"fields": [
+                    {"type": "vector", "path": "embedding", "similarity": "cosine",
+                     "numDimensions": settings.embedding_dimensions},
+                    {"type": "filter", "path": "session_id"},
+                ]},
+            }],
+        })
+        logger.info("Requested vector index '%s'; Atlas is building it", name)
+    except Exception as exc:
+        logger.warning("Could not check or create the vector index: %s", exc)
+
+
 async def store_schema_vectors(
     db: AsyncIOMotorDatabase,
     session_id: str,
