@@ -5,11 +5,16 @@ would use a shared cache (Redis, or per-session Parquet referenced from MongoDB)
 """
 import pandas as pd
 
+MAX_SESSIONS = 10  # each file stays in memory, so forget the oldest ones
+
 _session_frames: dict[str, pd.DataFrame] = {}
 
 
 def save_dataframe(session_id: str, df: pd.DataFrame) -> None:
+    _session_frames.pop(session_id, None)
     _session_frames[session_id] = df
+    while len(_session_frames) > MAX_SESSIONS:
+        _session_frames.pop(next(iter(_session_frames)))
 
 
 def get_dataframe(session_id: str) -> pd.DataFrame | None:

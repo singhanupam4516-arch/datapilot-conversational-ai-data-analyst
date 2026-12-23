@@ -18,6 +18,8 @@ sns.set_theme(style="darkgrid")
 
 MAX_DISTRIBUTION_CHARTS = 8
 TOP_N_CATEGORIES = 8
+MAX_ANNOTATED_COLUMNS = 15  # with more columns, the numbers are too small to read
+MAX_HEATMAP_INCHES = 12     # an unlimited figure used over 200 MB for 80 columns
 
 
 def compute_numeric_summary(df: pd.DataFrame) -> dict:
@@ -77,15 +79,15 @@ def generate_correlation_heatmap(df: pd.DataFrame) -> str | None:
         return None
 
     correlation = numeric_df.corr(numeric_only=True)
-    side = max(4.5, len(correlation.columns) * 0.65)
+    side = min(MAX_HEATMAP_INCHES, max(4.5, len(correlation.columns) * 0.65))
     fig, ax = plt.subplots(figsize=(side, side * 0.85))
     sns.heatmap(
         correlation,
-        annot=True,
+        annot=len(correlation.columns) <= MAX_ANNOTATED_COLUMNS,
         fmt=".2f",
         cmap="mako",
         ax=ax,
-        linewidths=0.5,
+        linewidths=0.5 if len(correlation.columns) <= MAX_ANNOTATED_COLUMNS else 0,
         linecolor="#2E3644",
         cbar_kws={"label": "Correlation"},
     )

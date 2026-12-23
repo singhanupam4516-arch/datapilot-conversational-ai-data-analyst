@@ -74,6 +74,7 @@ async def retrieve_relevant_context(
     try:
         results = [doc async for doc in collection.aggregate(pipeline)]
         if results:
+            logger.info("Vector search picked %d of the schema chunks for session %s", len(results), session_id)
             return [doc["text"] for doc in results]
     except Exception as exc:
         logger.warning(
@@ -82,5 +83,6 @@ async def retrieve_relevant_context(
             exc, settings.vector_index_name, settings.mongodb_db_name, settings.vector_collection_name,
         )
 
+    logger.info("Vector search gave no matches; sending every schema chunk for session %s", session_id)
     fallback_cursor = collection.find({"session_id": session_id}, {"_id": 0, "text": 1})
     return [doc["text"] async for doc in fallback_cursor]
