@@ -7,14 +7,20 @@ at request time if left unconfigured, instead of crashing the whole server.
 """
 from functools import lru_cache
 
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore",
+                                      populate_by_name=True)
 
     # MongoDB Atlas
-    mongodb_uri: str = "mongodb://localhost:27017"
+    # MONGODB_URL is accepted too, because the two names are easy to mix up.
+    mongodb_uri: str = Field(
+        default="mongodb://localhost:27017",
+        validation_alias=AliasChoices("MONGODB_URI", "MONGODB_URL"),
+    )
     mongodb_db_name: str = "conversational_data_analyst"
 
     # Language model: any OpenAI-compatible endpoint. The default is Ollama on this machine.
