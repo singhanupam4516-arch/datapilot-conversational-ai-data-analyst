@@ -54,7 +54,7 @@ model.
 | Visualization | Seaborn, Matplotlib (server-rendered → base64 PNG) |
 | Orchestration | LangChain (`langchain-core`, `langchain-openai`) |
 | Embeddings | FastEmbed, inside the backend — `BAAI/bge-small-en-v1.5` (Hugging Face model, no API) |
-| LLM | Any OpenAI-compatible endpoint — Ollama (`qwen2.5-coder:7b`) locally, Groq when deployed |
+| LLM | Any OpenAI-compatible endpoint — Ollama (`qwen2.5-coder:7b`) locally, Groq or Hugging Face when deployed |
 | Database | MongoDB Atlas — operational data **and** native Vector Search in one cluster |
 | Tests | Pytest, `mongomock-motor` (52 tests, no live credentials required) |
 
@@ -127,6 +127,11 @@ use `http://host.docker.internal:11434/v1` instead of `localhost`.
 and use block B. Groq has a daily limit per model, so several models are listed
 and the backend moves to the next one when a model is rate limited.
 
+**With Hugging Face instead:** create a token at
+[huggingface.co/settings/tokens](https://huggingface.co/settings/tokens) with
+permission to call Inference Providers, and use block C. Requests use the
+credits on your Hugging Face account.
+
 ### 3. Backend
 
 ```bash
@@ -135,7 +140,7 @@ python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\act
 pip install -r requirements.txt
 
 cp .env.example .env
-# edit .env: MONGODB_URI, and one of the two LLM blocks
+# edit .env: MONGODB_URI, and one of the three LLM blocks
 
 python scripts/create_vector_index.py   # one-time Atlas Vector Search index setup
 python run.py                           # http://localhost:8000  (docs at /docs)

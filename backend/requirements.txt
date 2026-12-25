@@ -18,7 +18,7 @@ openpyxl>=3.1.0
 
 # --- GenAI orchestration (Phase 3 & 4) ---
 langchain-core>=1.0.0
-langchain-openai>=1.0.0   # client for Ollama, Groq and other OpenAI-compatible APIs
+langchain-openai>=1.0.0   # client for Ollama, Groq, Hugging Face and other OpenAI-compatible APIs
 fastembed>=0.7.0         # open-source embeddings on this machine, no API
 
 python-dotenv>=1.0.0

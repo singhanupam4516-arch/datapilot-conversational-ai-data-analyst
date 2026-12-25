@@ -1,7 +1,7 @@
 """Phase 4 — Open-source LLM prompting through any OpenAI-compatible endpoint.
 
 The same code talks to Ollama on your own machine (no quota at all) or to a
-free hosted endpoint such as Groq: only LLM_BASE_URL, LLM_API_KEY and
+hosted endpoint such as Groq or Hugging Face: only LLM_BASE_URL, LLM_API_KEY and
 LLM_MODELS change. LLM_MODELS is a comma-separated list; if one model is rate
 limited or unavailable, the next one is tried.
 """
